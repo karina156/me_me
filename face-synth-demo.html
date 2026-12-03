@@ -1,0 +1,690 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Face Synth — демо</title>
+<style>
+:root{--bar:#ff7ac8;--ink:#2b1259;--hair:#1c1226;--skin:#f4a860;--lip:#f0307a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bar:#c4478f;--ink:#fff}}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:#3a1a80;font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;color:var(--ink)}
+.app{display:flex;flex-direction:column;height:100%}
+#stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center;overflow:hidden}
+svg{height:100%;max-width:none;aspect-ratio:966/1289;flex:none}
+.hs{fill:transparent;cursor:pointer;outline:none}.hs:focus-visible{stroke:#fff;stroke-width:4}
+.tt{fill:#fff8ee;stroke:#1c1226;stroke-width:6}.tt.on{fill:#fff27a;filter:drop-shadow(0 0 14px #ffd400);animation:beat .625s infinite}
+#teeth,#openMouth{display:none}#mouth.on #teeth,#mouth.on #openMouth{display:inline}#mouth.on #closedMouth{display:none}
+.iris{fill:#8a4a1c}#eyes.on .iris{fill:#19c3d6;stroke:#ff3da1;stroke-width:8}#eyes.on .sp{display:inline}.sp{display:none}
+#lashes line{stroke:#1c1226;stroke-width:7;stroke-linecap:round}#lashes.on line{animation:hue 2.5s linear infinite}
+#lashes.on line:nth-child(4n+1){stroke:#ff3da1}#lashes.on line:nth-child(4n+2){stroke:#19c3d6}#lashes.on line:nth-child(4n+3){stroke:#ffd400}#lashes.on line:nth-child(4n){stroke:#7b3fe4}
+#nose{transform-box:fill-box;transform-origin:center;transition:transform .3s}#nose.on{transform:scale(1.5);animation:wob .16s infinite alternate}
+.cheek{fill:#ff5fb4;opacity:.8}#cheeks.on .cheek{animation:beat .625s infinite;fill:#ff2f9d}
+.fxg{opacity:0;transition:opacity .35s;pointer-events:none;font-size:56px}.fxg.on{opacity:1}
+.fxg text{animation:rise 2.4s ease-out infinite}.fxg:not(.on) text{animation-play-state:paused}
+@keyframes beat{50%{filter:brightness(1.3)}}@keyframes hue{to{filter:hue-rotate(360deg)}}
+@keyframes wob{to{transform:scale(1.5) translateY(4px)}}
+@keyframes rise{0%{transform:translateY(20px);opacity:0}30%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+#dots{position:absolute;top:8px;left:8px;display:flex;gap:8px}.dot{width:30px;height:30px;border-radius:50%;border:3px solid #fff;opacity:.75;cursor:pointer;padding:0}.dot.sel{opacity:1;border-color:#ffe44d}
+#hint{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.9);color:#4b2399;padding:6px 14px;border-radius:999px;font-size:14px;white-space:nowrap;pointer-events:none}
+#note{position:absolute;bottom:8px;left:8px;right:8px;text-align:center;font-size:12px;color:#fff;opacity:.85;pointer-events:none}
+#panel{flex:none;display:flex;align-items:center;gap:10px;justify-content:center;background:var(--bar);padding:10px 14px;margin:8px auto;border-radius:22px;width:min(94vw,520px)}
+#panel button{width:48px;height:48px;border-radius:50%;border:3px solid #1c1226;background:#fff3a8;font-size:22px;font-weight:700;cursor:pointer;color:#1c1226}
+#panel button:active{transform:scale(.93)}#panel button:disabled{opacity:.4;cursor:default}
+#panel button[aria-pressed=true]{background:#ddd}
+#vol{flex:1;min-width:0;accent-color:#7b3fe4;height:32px}#pct{width:44px;text-align:right;font-weight:700;font-size:14px}
+</style></head><body><div class="app">
+<div id="stage"><svg viewBox="0 0 966 1289" role="group" aria-label="Лицо-синтезатор">
+<path d="M483 60C230 60 120 330 130 700c8 300-40 500-30 560h770c10-60-40-260-30-560C850 330 740 60 483 60Z" fill="var(--hair)" stroke="#000" stroke-width="8"/>
+<ellipse cx="483" cy="690" rx="300" ry="430" fill="var(--skin)" stroke="#000" stroke-width="9"/>
+<path d="M215 385Q290 335 385 360M580 360Q675 335 755 385" stroke="#000" stroke-width="14" fill="none" stroke-linecap="round"/>
+<g id="cheeks"><ellipse class="cheek" cx="252" cy="540" rx="90" ry="42"/><ellipse class="cheek" cx="700" cy="540" rx="90" ry="42"/></g>
+<g id="eyes"><ellipse cx="290" cy="428" rx="95" ry="38" fill="#fff" stroke="#000" stroke-width="7"/><circle class="iris" cx="290" cy="428" r="28"/><circle cx="290" cy="428" r="11" fill="#000"/>
+<ellipse cx="670" cy="422" rx="95" ry="38" fill="#fff" stroke="#000" stroke-width="7"/><circle class="iris" cx="670" cy="422" r="28"/><circle cx="670" cy="422" r="11" fill="#000"/>
+<text class="sp" x="150" y="400" font-size="50" fill="#ffd400">✦</text><text class="sp" x="800" y="395" font-size="50" fill="#fff">✦</text></g>
+<g id="lashes"><line x1="215" y1="395" x2="195" y2="340"/><line x1="255" y1="385" x2="245" y2="325"/><line x1="300" y1="382" x2="305" y2="320"/><line x1="345" y1="390" x2="370" y2="335"/>
+<line x1="595" y1="385" x2="575" y2="330"/><line x1="640" y1="378" x2="640" y2="315"/><line x1="690" y1="378" x2="705" y2="318"/><line x1="735" y1="390" x2="765" y2="340"/>
+<line x1="230" y1="465" x2="215" y2="520"/><line x1="290" y1="470" x2="290" y2="525"/><line x1="650" y1="465" x2="650" y2="520"/><line x1="710" y1="462" x2="725" y2="515"/></g>
+<path id="nose" d="M490 410Q440 520 430 560Q470 585 540 555" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+<g id="mouth"><g id="closedMouth"><ellipse cx="498" cy="781" rx="215" ry="78" fill="var(--lip)" stroke="#000" stroke-width="9"/><path d="M290 785Q498 840 705 785" stroke="#000" stroke-width="8" fill="none"/></g>
+<path id="openMouth" d="M470 585C260 585 150 700 160 800c10 150 150 215 310 215s300-65 310-215c10-100-100-215-310-215Z" fill="var(--lip)" stroke="#000" stroke-width="10"/>
+<g id="teeth"></g></g>
+<g id="fxEyes" class="fxg"><text x="110" y="340" fill="#ffd400">★</text><text x="810" y="340" fill="#ff3da1">★</text></g>
+<g id="fxLash" class="fxg"><text x="120" y="300" fill="#ffd400">♪</text><text x="300" y="270" fill="#ff3da1">♫</text><text x="690" y="270" fill="#19c3d6">♪</text><text x="840" y="300" fill="#7b3fe4">♫</text></g>
+<g id="fxNose" class="fxg"><text x="320" y="520" fill="#ff3da1">))</text><text x="570" y="520" fill="#ffd400">((</text></g>
+<g id="fxMouth" class="fxg"><text x="90" y="800" fill="#ff3da1">♥</text><text x="830" y="800" fill="#19c3d6">♥</text></g>
+<g id="fxCheeks" class="fxg"><text x="170" y="610" fill="#ffd400">♥</text><text x="770" y="610" fill="#7b3fe4">♥</text></g>
+<g id="hot"></g></svg>
+<div id="dots" role="group" aria-label="Фон"></div><div id="hint">Нажмите в любое место — включится звук</div>
+<div id="note">Демо с упрощённой заглушкой лица — авторская графика Figma не подключена</div></div>
+<div id="panel"><button id="mute" aria-label="Звук">🔊</button><button id="minus" aria-label="Тише">−</button><input id="vol" type="range" min="0" max="100" aria-label="Громкость"><button id="plus" aria-label="Громче">+</button><span id="pct"></span></div>
+</div><script>
+const __AudioConfig=(()=>{
+
+const TEMPO = 96;                    // BPM
+const STEP = 60 / TEMPO / 4;         // длительность 1/16 в секундах (≈0.156 c)
+const LOOKAHEAD = 0.18;              // горизонт планирования, c
+const TICK_MS = 25;                  // период таймера планировщика
+const LOOP_STEPS = 32;               // 2 такта — общий размер фразы (ambient — 64)
+
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function noteFreq(name) {
+  const m = /^([A-G])(#|b)?(-?\d)$/.exec(name);
+  if (!m) throw new Error('Bad note: ' + name);
+  const s = SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  const midi = 12 * (parseInt(m[3], 10) + 1) + s;
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+const LEVELS = {
+  ambient: 0.20, eyes: 0.55, eyelashes: 0.50, nose: 0.75, mouth: 0.50, teeth: 0.70, cheeks: 0.60,
+};
+
+const REVERB_SENDS = {
+  ambient: 0.9, eyes: 0.55, eyelashes: 0.4, nose: 0.0, mouth: 0.45, teeth: 0.35, cheeks: 0.12,
+};
+const FADE = { in: 0.06, out: 0.30, ambientIn: 5 };
+
+const TEETH_NOTES = ['C5', 'D5', 'E5', 'G5', 'A5', 'C4', 'D4', 'E4', 'G4', 'A4'];
+
+const TEETH_PATTERNS = [
+  [0, 10, 20], [4, 14, 26], [2, 12, 18, 28], [6, 16, 24], [8, 22, 30],
+  [0, 16],     [8, 24],     [4, 20],         [12, 28],     [2, 18],
+];
+
+const VOLUME = { default: 70, step: 10, min: 0, max: 100 };
+const volumeToGain = (v) => Math.pow(Math.min(1, Math.max(0, v / 100)), 1.6) * 0.9;
+
+function buildPattern(events, len) {
+  const arr = new Array(len).fill(null);
+  events.forEach((e) => { arr[e.s] = e; });
+  return arr;
+}
+
+return {TEMPO,STEP,LOOKAHEAD,TICK_MS,LOOP_STEPS,noteFreq,LEVELS,REVERB_SENDS,FADE,TEETH_NOTES,TEETH_PATTERNS,VOLUME,volumeToGain,buildPattern};
+})();
+const __voices=(()=>{
+
+const FLOOR = 0.0001;
+
+/** Ударная огибающая: быстрая атака, экспоненциальное затухание. Возвращает GainNode, уже подключённый к dest. */
+function percEnv(ctx, dest, t, attack, peak, dur) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(FLOOR, t);
+  g.gain.linearRampToValueAtTime(Math.max(peak, FLOOR * 2), t + attack);
+  g.gain.exponentialRampToValueAtTime(FLOOR, t + dur);
+  g.connect(dest);
+  return g;
+}
+
+/** Огибающая с удержанием: атака → sustain до t+dur → release. */
+function sustEnv(ctx, dest, t, attack, peak, dur, release) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(FLOOR, t);
+  g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.setValueAtTime(peak, t + Math.max(attack, dur));
+  g.gain.exponentialRampToValueAtTime(FLOOR, t + dur + release);
+  g.connect(dest);
+  return g;
+}
+
+/** Когда источник закончится — отсоединить все узлы (освобождение ресурсов). */
+function cleanup(src, ...nodes) {
+  src.onended = () => {
+    try { src.disconnect(); } catch (_) {}
+    nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} });
+  };
+}
+
+function makeNoise(ctx, seconds = 1) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+function makeImpulse(ctx, seconds = 2.6, decay = 3) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  return buf;
+}
+
+return {percEnv,sustEnv,cleanup,makeNoise,makeImpulse};
+})();
+const __Channel=(()=>{
+const { FADE } = __AudioConfig;
+
+/** Базовый канал: собственный GainNode → общий Master (+ send в реверберацию). */
+class Channel {
+  constructor(ctx, { dest, reverbIn = null, level = 0.5, send = 0 }) {
+    this.ctx = ctx;
+    this.level = level;
+    this.active = false;
+    this.out = ctx.createGain();
+    this.out.gain.value = 0;
+    this.out.connect(dest);
+    this.sendNode = null;
+    if (reverbIn && send > 0) {
+      this.sendNode = ctx.createGain();
+      this.sendNode.gain.value = send;
+      this.out.connect(this.sendNode);
+      this.sendNode.connect(reverbIn);
+    }
+  }
+  _ramp(target, dur) {
+    const g = this.out.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(target, t + dur);
+  }
+  setActive(on, fadeIn = FADE.in) {
+    if (on === this.active) return;      // идемпотентно: уже играющий цикл не перезапускается
+    this.active = on;
+    this._ramp(on ? this.level : 0, on ? fadeIn : FADE.out);
+  }
+  setLevel(l) { this.level = l; if (this.active) this._ramp(l, 0.05); }
+  schedule(_step, _time) {}              // переопределяется
+  dispose() {
+    try { this.out.disconnect(); } catch (_) {}
+    try { this.sendNode && this.sendNode.disconnect(); } catch (_) {}
+  }
+}
+
+return {Channel};
+})();
+const __EyesSound=(()=>{
+
+const { Channel } = __Channel;
+const { noteFreq, buildPattern, LEVELS, REVERB_SENDS, LOOP_STEPS } = __AudioConfig;
+const { percEnv, cleanup } = __voices;
+
+const PATTERN = buildPattern([
+  { s: 0, n: 'C6' }, { s: 5, n: 'G6', v: 0.45 }, { s: 8, n: 'E6' }, { s: 13, n: 'A6', v: 0.45 },
+  { s: 16, n: 'D6' }, { s: 21, n: 'G6', v: 0.45 }, { s: 24, n: 'C7', v: 0.4 }, { s: 29, n: 'E6', v: 0.5 },
+], LOOP_STEPS);
+const PARTIALS = [[1, 1, 2.4], [2.76, 0.5, 1.5], [5.4, 0.22, 0.9], [8.93, 0.1, 0.5]]; // [отношение, громкость, затухание c]
+
+class EyesSound extends Channel {
+  constructor(ctx, opts) { super(ctx, { ...opts, level: LEVELS.eyes, send: REVERB_SENDS.eyes }); }
+  schedule(step, t) {
+    const ev = PATTERN[step % LOOP_STEPS];
+    if (!ev) return;
+    const f = noteFreq(ev.n), vel = ev.v ?? 0.6;
+    for (const [r, g, d] of PARTIALS) {
+      const fr = f * r;
+      if (fr > 12000) continue;
+      const o = this.ctx.createOscillator();
+      o.type = 'sine'; o.frequency.value = fr;
+      const env = percEnv(this.ctx, this.out, t, 0.003, vel * g * 0.5, d);
+      o.connect(env); o.start(t); o.stop(t + d + 0.05);
+      cleanup(o, env);
+    }
+  }
+}
+
+return {EyesSound};
+})();
+const __EyelashesSound=(()=>{
+
+const { Channel } = __Channel;
+const { noteFreq, LEVELS, REVERB_SENDS, LOOP_STEPS } = __AudioConfig;
+const { cleanup } = __voices;
+
+const BAR_A = ['C5', 'E5', 'G5', 'A5', 'C6', 'A5', 'G5', 'E5'];
+const BAR_B = ['D5', 'G5', 'A5', 'D6', 'C6', 'A5', 'G5', 'E5'];
+const PATTERN = new Array(LOOP_STEPS).fill(null);
+[...BAR_A, ...BAR_B].forEach((n, i) => { PATTERN[i * 2] = { n, v: i % 4 === 0 ? 0.65 : 0.4 }; });
+
+function pluckBuffer(ctx, freq, dur = 1.7, damp = 0.997) {
+  const sr = ctx.sampleRate, N = Math.max(2, Math.round(sr / freq)), len = Math.floor(sr * dur);
+  const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  const ring = new Float32Array(N);
+  for (let i = 0; i < N; i++) ring[i] = Math.random() * 2 - 1;
+  for (let i = 0; i < N; i++) ring[i] = (ring[i] + ring[(i + 1) % N]) * 0.5;   // смягчаем «щипок»
+  let idx = 0, peak = 0;
+  for (let i = 0; i < len; i++) {
+    const cur = ring[idx], nxt = ring[(idx + 1) % N];
+    d[i] = cur; peak = Math.max(peak, Math.abs(cur));
+    ring[idx] = (cur + nxt) * 0.5 * damp; idx = (idx + 1) % N;
+  }
+  const k = peak > 0 ? 0.9 / peak : 1, fade = Math.min(2000, len);
+  for (let i = 0; i < len; i++) d[i] *= k * (i > len - fade ? (len - i) / fade : 1);
+  return buf;
+}
+
+class EyelashesSound extends Channel {
+  constructor(ctx, opts) { super(ctx, { ...opts, level: LEVELS.eyelashes, send: REVERB_SENDS.eyelashes }); this.cache = new Map(); }
+  _buf(f) { let b = this.cache.get(f); if (!b) { b = pluckBuffer(this.ctx, f); this.cache.set(f, b); } return b; }
+  schedule(step, t) {
+    const ev = PATTERN[step % LOOP_STEPS];
+    if (!ev) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this._buf(noteFreq(ev.n));
+    const g = this.ctx.createGain(); g.gain.value = ev.v;
+    src.connect(g); g.connect(this.out); src.start(t);
+    cleanup(src, g);
+  }
+  dispose() { this.cache.clear(); super.dispose(); }
+}
+
+return {EyelashesSound};
+})();
+const __NoseSound=(()=>{
+
+const { Channel } = __Channel;
+const { noteFreq, buildPattern, STEP, LEVELS, REVERB_SENDS, LOOP_STEPS } = __AudioConfig;
+const { sustEnv, cleanup } = __voices;
+
+const PATTERN = buildPattern([
+  { s: 0, n: 'C2', len: 6 }, { s: 8, n: 'G1', len: 4 }, { s: 12, n: 'A1', len: 4 },
+  { s: 16, n: 'C2', len: 6 }, { s: 22, n: 'E2', len: 2 }, { s: 24, n: 'G1', len: 6 }, { s: 30, n: 'A1', len: 2 },
+], LOOP_STEPS);
+
+class NoseSound extends Channel {
+  constructor(ctx, opts) { super(ctx, { ...opts, level: LEVELS.nose, send: REVERB_SENDS.nose }); }
+  schedule(step, t) {
+    const ev = PATTERN[step % LOOP_STEPS];
+    if (!ev) return;
+    const ctx = this.ctx, f = noteFreq(ev.n), dur = ev.len * STEP;
+    const saw = ctx.createOscillator(); saw.type = 'sawtooth'; saw.frequency.value = f;
+    const sub = ctx.createOscillator(); sub.type = 'sine'; sub.frequency.value = f;
+    const sawG = ctx.createGain(); sawG.gain.value = 0.35;
+    const subG = ctx.createGain(); subG.gain.value = 0.9;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
+    lp.frequency.setValueAtTime(700, t);
+    lp.frequency.exponentialRampToValueAtTime(160, t + Math.max(0.1, dur * 0.8));
+    const env = sustEnv(ctx, this.out, t, 0.015, 0.8, dur, 0.1);
+
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 6.5;
+    const lfoG = ctx.createGain(); lfoG.gain.value = 0.12;
+    lfo.connect(lfoG); lfoG.connect(env.gain);
+    saw.connect(sawG); sub.connect(subG); sawG.connect(lp); subG.connect(lp); lp.connect(env);
+    const end = t + dur + 0.2;
+    [saw, sub, lfo].forEach((o) => { o.start(t); o.stop(end); });
+    cleanup(saw, sawG, subG, lp, env, lfoG); cleanup(sub); cleanup(lfo);
+  }
+}
+
+return {NoseSound};
+})();
+const __MouthSound=(()=>{
+
+const { Channel } = __Channel;
+const { noteFreq, buildPattern, STEP, LEVELS, REVERB_SENDS, LOOP_STEPS } = __AudioConfig;
+const { sustEnv, cleanup } = __voices;
+
+const VOWELS = { a: [800, 1150, 2900], o: [450, 800, 2830], e: [400, 1700, 2600], u: [325, 700, 2530], i: [270, 2140, 3010] };
+const PATTERN = buildPattern([
+  { s: 0, n: 'E4', len: 6, v: ['a', 'o'] }, { s: 6, n: 'G4', len: 2, v: ['o', 'e'] },
+  { s: 8, n: 'A4', len: 6, v: ['a', 'e'] }, { s: 14, n: 'G4', len: 2, v: ['e', 'u'] },
+  { s: 16, n: 'E4', len: 4, v: ['o', 'a'] }, { s: 20, n: 'D4', len: 4, v: ['a', 'i'] },
+  { s: 24, n: 'C4', len: 6, v: ['o', 'u'] }, { s: 30, n: 'D4', len: 2, v: ['u', 'e'] },
+], LOOP_STEPS);
+
+class MouthSound extends Channel {
+  constructor(ctx, opts) { super(ctx, { ...opts, level: LEVELS.mouth, send: REVERB_SENDS.mouth }); }
+  schedule(step, t) {
+    const ev = PATTERN[step % LOOP_STEPS];
+    if (!ev) return;
+    const ctx = this.ctx, f = noteFreq(ev.n), dur = ev.len * STEP;
+    const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f; o2.detune.value = 9;
+    const mix = ctx.createGain(); mix.gain.value = 0.5;
+    o1.connect(mix); o2.connect(mix);
+    const vib = ctx.createOscillator(); vib.frequency.value = 5.3;
+    const vibG = ctx.createGain(); vibG.gain.value = 14;           // ±14 центов
+    vib.connect(vibG); vibG.connect(o1.detune); vibG.connect(o2.detune);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4200;
+    const env = sustEnv(ctx, lp, t, 0.05, 0.5, dur, 0.12);
+    lp.connect(this.out);
+    const nodes = [mix, vibG, lp, env];
+    [0, 1, 2].forEach((i) => {
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = [8, 10, 12][i];
+      bp.frequency.setValueAtTime(VOWELS[ev.v[0]][i], t);
+      bp.frequency.linearRampToValueAtTime(VOWELS[ev.v[1]][i], t + dur);
+      const fg = ctx.createGain(); fg.gain.value = [1, 0.6, 0.3][i] * 2.2;
+      mix.connect(bp); bp.connect(fg); fg.connect(env);
+      nodes.push(bp, fg);
+    });
+    const end = t + dur + 0.25;
+    [o1, o2, vib].forEach((o) => { o.start(t); o.stop(end); });
+    cleanup(o1, ...nodes); cleanup(o2); cleanup(vib);
+  }
+}
+
+return {MouthSound};
+})();
+const __CheeksSound=(()=>{
+
+const { Channel } = __Channel;
+const { LEVELS, REVERB_SENDS } = __AudioConfig;
+const { percEnv, cleanup, makeNoise } = __voices;
+
+const KICK = new Set([0, 7, 10]);
+const CLICK = new Set([4, 12]);
+const HAT = new Set([2, 6, 10, 14]);
+
+class CheeksSound extends Channel {
+  constructor(ctx, opts) {
+    super(ctx, { ...opts, level: LEVELS.cheeks, send: REVERB_SENDS.cheeks });
+    this.noise = makeNoise(ctx, 1);
+  }
+  _noise(t, dur, type, freq, q, peak) {
+    const src = this.ctx.createBufferSource(); src.buffer = this.noise;
+    const f = this.ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const env = percEnv(this.ctx, this.out, t, 0.002, peak, dur);
+    src.connect(f); f.connect(env);
+    src.start(t, Math.random() * 0.5, dur + 0.05);
+    cleanup(src, f, env);
+  }
+  schedule(step, t) {
+    const s = step % 16;
+    if (KICK.has(s)) {
+      const o = this.ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+      const env = percEnv(this.ctx, this.out, t, 0.002, 0.9, 0.2);
+      o.connect(env); o.start(t); o.stop(t + 0.25); cleanup(o, env);
+    }
+    if (CLICK.has(s)) this._noise(t, 0.07, 'bandpass', 2200, 2.5, 0.55);
+    if (HAT.has(s)) this._noise(t, 0.04, 'highpass', 7000, 0.7, 0.18);
+    if (s === 15) this._noise(t, 0.03, 'bandpass', 3200, 3, 0.2);
+  }
+  dispose() { super.dispose(); }
+}
+
+return {CheeksSound};
+})();
+const __TeethSound=(()=>{
+
+const { Channel } = __Channel;
+const { noteFreq, TEETH_NOTES, TEETH_PATTERNS, LEVELS, REVERB_SENDS, LOOP_STEPS } = __AudioConfig;
+const { percEnv, cleanup } = __voices;
+
+const PARTIALS = [[1, 0.6, 1.9], [2, 0.18, 0.9], [4, 0.06, 0.35]];
+
+class ToothChannel extends Channel {
+  constructor(ctx, opts, index) {
+    super(ctx, { ...opts, level: 1, send: 0 });
+    this.freq = noteFreq(TEETH_NOTES[index]);
+    this.steps = new Set(TEETH_PATTERNS[index]);
+    this.vel = index < 5 ? 0.55 : 0.75;   // низкий ряд чуть громче — выравнивание на слух
+  }
+  schedule(step, t) {
+    if (!this.steps.has(step % LOOP_STEPS)) return;
+    for (const [r, g, d] of PARTIALS) {
+      const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = this.freq * r;
+      const env = percEnv(this.ctx, this.out, t, 0.004, this.vel * g * 0.55, d);
+      o.connect(env); o.start(t); o.stop(t + d + 0.05); cleanup(o, env);
+    }
+  }
+}
+
+class TeethSound {
+  constructor(ctx, { dest, reverbIn }) {
+    this.bus = ctx.createGain(); this.bus.gain.value = LEVELS.teeth; this.bus.connect(dest);
+    this.send = ctx.createGain(); this.send.gain.value = REVERB_SENDS.teeth;
+    this.bus.connect(this.send); this.send.connect(reverbIn);
+    this.teeth = TEETH_NOTES.map((_, i) => new ToothChannel(ctx, { dest: this.bus }, i));
+  }
+  setTooth(i, on) { this.teeth[i].setActive(on); }
+  get active() { return this.teeth.some((t) => t.active); }
+  schedule(step, t) { for (const tooth of this.teeth) if (tooth.active) tooth.schedule(step, t); }
+  dispose() { this.teeth.forEach((t) => t.dispose()); this.bus.disconnect(); this.send.disconnect(); }
+}
+
+return {TeethSound};
+})();
+const __AmbientMusic=(()=>{
+
+const { Channel } = __Channel;
+const { noteFreq, buildPattern, STEP, LEVELS, REVERB_SENDS } = __AudioConfig;
+const { percEnv, sustEnv, cleanup } = __voices;
+
+const LEN = 64;
+const MELODY = buildPattern([
+  { s: 0, n: 'E5' }, { s: 6, n: 'G5' }, { s: 10, n: 'A5' }, { s: 14, n: 'G5' },
+  { s: 16, n: 'D5' }, { s: 20, n: 'E5' }, { s: 26, n: 'G5' },
+  { s: 32, n: 'A5' }, { s: 38, n: 'G5' }, { s: 42, n: 'E5' }, { s: 46, n: 'D5' },
+  { s: 48, n: 'C5' }, { s: 54, n: 'D5' }, { s: 58, n: 'E5' }, { s: 62, n: 'G5' },
+], LEN);
+const CHORDS = [['C3', 'G3', 'E4'], ['A2', 'E3', 'C4'], ['C3', 'G3', 'D4'], ['G2', 'D3', 'A3']];
+const BOX = [[1, 0.5, 2.6], [2, 0.14, 1.4], [3, 0.08, 0.8]];
+
+class AmbientMusic extends Channel {
+  constructor(ctx, opts) { super(ctx, { ...opts, level: LEVELS.ambient, send: REVERB_SENDS.ambient }); }
+  schedule(step, t) {
+    const s = step % LEN;
+    const ev = MELODY[s];
+    if (ev) {
+      const f = noteFreq(ev.n);
+      for (const [r, g, d] of BOX) {
+        const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * r;
+        const env = percEnv(this.ctx, this.out, t, 0.006, 0.4 * g, d);
+        o.connect(env); o.start(t); o.stop(t + d + 0.05); cleanup(o, env);
+      }
+    }
+    if (s % 16 === 0) this._pad(CHORDS[s / 16], t);
+  }
+  _pad(chord, t) {
+    const ctx = this.ctx, dur = 16 * STEP, end = t + dur + 1.9;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000;
+    const env = sustEnv(ctx, this.out, t, 1.3, 0.13, dur, 1.8);
+    lp.connect(env);
+    let first = true;
+    chord.forEach((n) => {
+      [-6, 6].forEach((det) => {
+        const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = noteFreq(n); o.detune.value = det;
+        o.connect(lp); o.start(t); o.stop(end);
+        if (first) { cleanup(o, lp, env); first = false; }   // все голоса кончаются одновременно
+        else cleanup(o);
+      });
+    });
+  }
+}
+
+return {AmbientMusic};
+})();
+const __AudioEngine=(()=>{
+
+const { STEP, LOOKAHEAD, TICK_MS, FADE, VOLUME, volumeToGain, TEETH_NOTES } = __AudioConfig;
+const { makeImpulse } = __voices;
+const { AmbientMusic } = __AmbientMusic;
+const { EyesSound } = __EyesSound;
+const { EyelashesSound } = __EyelashesSound;
+const { NoseSound } = __NoseSound;
+const { MouthSound } = __MouthSound;
+const { TeethSound } = __TeethSound;
+const { CheeksSound } = __CheeksSound;
+
+const MODULE_IDS = ['eyes', 'eyelashes', 'nose', 'mouth', 'cheeks'];
+
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.volume = VOLUME.default;
+    this.muted = false;
+    this.onStateChange = null;
+    this._reset();
+  }
+  _reset() {
+    this.modules = {};        // eyes, eyelashes, nose, mouth, cheeks
+    this.teeth = null;
+    this.ambient = null;
+    this.timer = null;
+    this.step = 0;
+    this.nextTime = 0;
+    this.ambientStarted = false;
+    this.unlocked = false;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = (this.ctx = new AC({ latencyHint: 'interactive' }));
+
+    this.compressor = ctx.createDynamicsCompressor();
+    this.compressor.threshold.value = -14; this.compressor.knee.value = 20;
+    this.compressor.ratio.value = 4; this.compressor.attack.value = 0.005; this.compressor.release.value = 0.25;
+    this.muteGain = ctx.createGain(); this.muteGain.gain.value = this.muted ? 0 : 1;
+    this.master = ctx.createGain(); this.master.gain.value = volumeToGain(this.volume);
+    this.master.connect(this.muteGain); this.muteGain.connect(this.compressor); this.compressor.connect(ctx.destination);
+    this._appliedVolume = this.volume;
+
+    this.reverbIn = ctx.createGain();
+    const conv = ctx.createConvolver(); conv.buffer = makeImpulse(ctx);
+    const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 5500;
+    const wet = ctx.createGain(); wet.gain.value = 0.55;
+    this.reverbIn.connect(conv); conv.connect(tone); tone.connect(wet); wet.connect(this.master);
+    this._reverbNodes = [this.reverbIn, conv, tone, wet];
+
+    const o = { dest: this.master, reverbIn: this.reverbIn };
+    this.ambient = new AmbientMusic(ctx, o);
+    this.modules = {
+      eyes: new EyesSound(ctx, o), eyelashes: new EyelashesSound(ctx, o), nose: new NoseSound(ctx, o),
+      mouth: new MouthSound(ctx, o), cheeks: new CheeksSound(ctx, o),
+    };
+    this.teeth = new TeethSound(ctx, o);
+
+    ctx.onstatechange = () => { this._onState(); };
+    this._startScheduler();
+    this._tryResume();      // автозапуск; если браузер блокирует — сработает unlock() по первому жесту
+    this._onState();
+  }
+
+  isRunning() { return !!this.ctx && this.ctx.state === 'running'; }
+  _onState() {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'running') this._startAmbient();
+    this.onStateChange && this.onStateChange(this.ctx.state);
+  }
+  _tryResume() {
+    if (this.ctx && this.ctx.state !== 'running') {
+      const p = this.ctx.resume();
+      if (p && p.then) p.then(() => this._onState()).catch(() => {});
+    }
+  }
+  /** Вызывать из обработчика жеста пользователя. */
+  unlock() {
+    if (!this.ctx) return;
+    this._tryResume();
+    if (!this.unlocked) {                       // iOS: «прогрев» тихим буфером внутри жеста
+      try {
+        const b = this.ctx.createBuffer(1, 1, 22050), s = this.ctx.createBufferSource();
+        s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+        this.unlocked = true;
+      } catch (_) {}
+    }
+  }
+  _startAmbient() {
+    if (this.ambientStarted || !this.ambient) return;
+    this.ambientStarted = true;
+    this.ambient.setActive(true, FADE.ambientIn);   // плавный набор громкости, отдельный канал
+  }
+
+  _startScheduler() {
+    this.step = 0;
+    this.nextTime = this.ctx.currentTime + 0.1;
+    this.timer = setInterval(() => this._tick(), TICK_MS);
+  }
+  _tick() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (this.nextTime < now - 0.05) {           // вкладка «спала»: пропускаем шаги, сохраняя фазу
+      const skip = Math.ceil((now - this.nextTime) / STEP);
+      this.step += skip; this.nextTime += skip * STEP;
+    }
+    while (this.nextTime < now + LOOKAHEAD) {
+      const t = this.nextTime, s = this.step;
+      if (this.ambient.active) this.ambient.schedule(s, t);
+      for (const id of MODULE_IDS) { const m = this.modules[id]; if (m.active) m.schedule(s, t); }
+      if (this.teeth.active) this.teeth.schedule(s, t);
+      this.step++; this.nextTime += STEP;
+    }
+  }
+
+  setModule(id, on) { const m = this.modules[id]; if (m) m.setActive(on); }
+  setTooth(i, on) { if (this.teeth && i >= 0 && i < TEETH_NOTES.length) this.teeth.setTooth(i, on); }
+  setVolume(v) {
+    this.volume = v;
+    if (!this.ctx || v === this._appliedVolume) return;
+    this._appliedVolume = v;
+    this.master.gain.setTargetAtTime(volumeToGain(v), this.ctx.currentTime, 0.03);
+  }
+  setMuted(m) {
+    this.muted = m;
+    if (!this.ctx) return;
+    this.muteGain.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.02);   // состояния модулей не трогаем
+  }
+  /** Идемпотентно применяет состояние UI: уже играющие циклы не перезапускаются. */
+  apply({ modules, teeth, volume, muted }) {
+    if (!this.ctx) return;
+    MODULE_IDS.forEach((id) => this.setModule(id, !!modules[id]));
+    teeth.forEach((on, i) => this.setTooth(i, !!on));
+    this.setVolume(volume);
+    this.setMuted(muted);
+  }
+
+  dispose() {
+    if (this.timer) clearInterval(this.timer);
+    const ctx = this.ctx;
+    if (ctx) {
+      ctx.onstatechange = null;
+      try { this.ambient && this.ambient.dispose(); } catch (_) {}
+      Object.values(this.modules).forEach((m) => { try { m.dispose(); } catch (_) {} });
+      try { this.teeth && this.teeth.dispose(); } catch (_) {}
+      (this._reverbNodes || []).forEach((n) => { try { n.disconnect(); } catch (_) {} });
+      [this.master, this.muteGain, this.compressor].forEach((n) => { try { n && n.disconnect(); } catch (_) {} });
+      try { ctx.close(); } catch (_) {}
+    }
+    this.ctx = null;
+    this._reset();
+  }
+}
+
+return {MODULE_IDS,AudioEngine};
+})();
+const {AudioEngine}=__AudioEngine; const {TEETH_NOTES,VOLUME}=__AudioConfig;
+
+const E=new AudioEngine();
+const S={modules:{eyes:0,eyelashes:0,nose:0,mouth:0,cheeks:0},teeth:Array(10).fill(0),volume:70,muted:false};
+const $=id=>document.getElementById(id);
+const TR=[...[275,395,515,635,722].map((c,i)=>({x:c-52,y:i>2?655:660,w:104,h:142})),...[255,345,435,530,640].map(c=>({x:c-48,y:815,w:96,h:128}))];
+const R={eyeL:[195,385,190,85],eyeR:[545,380,250,85],lashL:[150,320,250,175],lashR:[535,310,290,185],nose:[385,375,160,200],chL:[160,497,185,85],chR:[605,497,190,85]};
+const NS='http://www.w3.org/2000/svg';
+function hs(rect,label,fn,cls){const r=document.createElementNS(NS,'rect');const[x,y,w,h]=rect;
+ r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',w*.3);r.setAttribute('class','hs '+(cls||''));
+ r.setAttribute('tabindex',0);r.setAttribute('role','button');r.setAttribute('aria-label',label);
+ r.addEventListener('click',fn);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}});$('hot').appendChild(r);return r;}
+const tog=id=>()=>{S.modules[id]=!S.modules[id];render();};
+hs(R.lashL,'Ресницы',tog('eyelashes'));hs(R.lashR,'Ресницы',tog('eyelashes'));
+hs(R.chL,'Щёки',tog('cheeks'));hs(R.chR,'Щёки',tog('cheeks'));
+const mouthHs=hs([280,700,437,162],'Рот',tog('mouth'));
+hs(R.eyeL,'Глаза',tog('eyes'));hs(R.eyeR,'Глаза',tog('eyes'));hs(R.nose,'Нос',tog('nose'));
+const toothHs=TR.map((r,i)=>hs([r.x,r.y,r.w,r.h],'Зуб '+TEETH_NOTES[i],()=>{S.teeth[i]=!S.teeth[i];render();},'tooth'));
+const toothSvg=TR.map(r=>{const e=document.createElementNS(NS,'rect');['x','y','width','height'].forEach((k,j)=>e.setAttribute(k,[r.x,r.y,r.w,r.h][j]));e.setAttribute('rx',26);e.setAttribute('class','tt');$('teeth').appendChild(e);return e;});
+function render(){
+ const m=S.modules,open=m.mouth||S.teeth.some(Boolean);
+ const f=(id,on)=>$(id).classList.toggle('on',!!on);
+ f('eyes',m.eyes);f('lashes',m.eyelashes);f('nose',m.nose);f('cheeks',m.cheeks);f('mouth',open);
+ ['fxEyes','fxLash','fxNose','fxMouth','fxCheeks'].forEach((id,i)=>f(id,[m.eyes,m.eyelashes,m.nose,m.mouth,m.cheeks][i]));
+ mouthHs.setAttribute('x',open?150:280);mouthHs.setAttribute('y',open?575:700);mouthHs.setAttribute('width',open?640:437);mouthHs.setAttribute('height',open?440:162);
+ toothHs.forEach((h,i)=>{h.style.display=open?'':'none';h.classList.toggle('on',!!S.teeth[i]);toothSvg[i].classList.toggle('on',!!S.teeth[i]);});
+ $('mute').textContent=S.muted?'🔇':'🔊';$('mute').setAttribute('aria-pressed',S.muted);
+ $('minus').disabled=S.volume<=0;$('plus').disabled=S.volume>=100;$('vol').value=S.volume;$('pct').textContent=S.volume+'%';
+ try{E.apply(S);}catch(e){console.error(e);}
+}
+$('mute').onclick=()=>{S.muted=!S.muted;render();};
+$('minus').onclick=()=>{S.volume=Math.max(0,S.volume-10);render();};
+$('plus').onclick=()=>{S.volume=Math.min(100,S.volume+10);render();};
+$('vol').oninput=e=>{S.volume=+e.target.value;render();};
+const BG=['linear-gradient(135deg,#7b3fe4,#b47cff)','linear-gradient(135deg,#ff7ac8,#ffb86b)','linear-gradient(135deg,#2bb3d9,#7b3fe4)','linear-gradient(135deg,#ffe44d,#ff7ac8)'];
+BG.forEach((g,i)=>{const b=document.createElement('button');b.className='dot';b.style.background=g;b.setAttribute('aria-label','Фон '+(i+1));
+ b.onclick=()=>{$('stage').style.background=BG[i];document.querySelectorAll('.dot').forEach((d,j)=>d.classList.toggle('sel',j===i));};$('dots').appendChild(b);});
+$('dots').firstChild.click();
+E.init();E.onStateChange=s=>{$('hint').style.display=s==='running'?'none':'';};$('hint').style.display=E.isRunning()?'none':'';
+['pointerdown','touchend','keydown','click'].forEach(n=>addEventListener(n,()=>E.unlock(),{passive:true}));
+render();
+</script></body></html>
