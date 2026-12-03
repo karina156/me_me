@@ -3,7 +3,7 @@ const A = import.meta.env.BASE_URL + 'assets';
 const png = (dir, name) => `${A}/${dir}/${name}.png`;
 
 export const characterSrc = (file) => png('character', file);
-export const backgroundSrc = (name) => `${A}/backgrounds/${name}.jpg`;
+export const backgroundSrc = (name) => png('backgrounds', name);
 export const fx = (name) => png('effects', `effect_${name}`);
 export const ctl = (name) => png('controls', name);
 
