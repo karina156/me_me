@@ -22,7 +22,7 @@ add('character', 'character_magic_eyes_keyboard', '1:47');
 add('character', 'character_big_nose_keyboard', '1:49');
 add('character', 'character_full_effect', '1:54');
 // Фоны
-['1:2', '1:3', '1:4', '1:5'].forEach((id, i) => add('backgrounds', `background_purple_0${i + 1}`, id, 'jpg'));
+['1:2', '1:3', '1:4', '1:5'].forEach((id, i) => add('backgrounds', `background_purple_0${i + 1}`, id, 'png'));
 // Эффекты
 const fx = {
   ladybug_01: '1:55', ladybug_02: '1:70', ladybug_03: '1:73',
